@@ -1,0 +1,133 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ collection.name }}{% endblock %}
+
+{% block body %}
+    <main style="min-height: 100vh; background: linear-gradient(135deg, #f4efe7 0%, #edf3f6 52%, #dde8ef 100%); padding: 2rem 1.25rem 3rem;">
+        <div style="max-width: 1120px; margin: 0 auto;">
+            <div style="display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem;">
+                <div>
+                    <a href="{{ path('app_project_show', {id: collection.project.id}) }}" style="display: inline-block; margin-bottom: 0.7rem; color: #6a7d8a; text-decoration: none; font-weight: 700;">← Retour au projet</a>
+                    <p style="margin: 0 0 0.5rem; font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: #8a5c2c;">
+                        Collection · {{ collection.project.name }}
+                    </p>
+                    <h1 style="margin: 0; font-size: clamp(2rem, 4vw, 3rem); color: #173247;">{{ collection.name }}</h1>
+                    <p style="margin: 0.8rem 0 0; color: #566876; max-width: 48rem;">
+                        {{ collection.description ?: 'Cette collection est prete a recevoir des requetes HTTP a executer.' }}
+                    </p>
+                </div>
+                <span style="display: inline-flex; padding: 0.55rem 0.9rem; border-radius: 999px; background: rgba(255,255,255,0.84); color: #35566e; border: 1px solid rgba(23,50,71,0.1); font-weight: 700;">
+                    {{ apiRequests|length }} requete{{ apiRequests|length > 1 ? 's' : '' }}
+                </span>
+            </div>
+
+            {% for message in app.flashes('collection_success') %}
+                <div style="margin-bottom: 1rem; padding: 1rem 1.1rem; border-radius: 1rem; background: #e1f4e8; color: #135132; border: 1px solid #b6dfc1;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            {% for message in app.flashes('collection_error') %}
+                <div style="margin-bottom: 1rem; padding: 1rem 1.1rem; border-radius: 1rem; background: #fdecec; color: #8b1e1e; border: 1px solid #f3c1c1;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            <section style="display: grid; grid-template-columns: 1.45fr 1fr; gap: 1.25rem;">
+                <article style="background: rgba(255,255,255,0.88); border: 1px solid rgba(23,50,71,0.12); border-radius: 1.5rem; padding: 1.5rem;">
+                    <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Requetes</p>
+                    <h2 style="margin: 0 0 1rem; color: #173247;">Tester comme dans Postman</h2>
+
+                    {% if apiRequests is not empty %}
+                        <div style="display: grid; gap: 0.9rem;">
+                            {% for apiRequest in apiRequests %}
+                                <a href="{{ path('app_api_request_show', {id: apiRequest.id}) }}" style="display: block; text-decoration: none; color: inherit;">
+                                    <article style="padding: 1rem 1.1rem; border-radius: 1rem; background: #f8fbfc; border: 1px solid #dbe7ee;">
+                                        <div style="display: flex; justify-content: space-between; gap: 1rem; align-items: start; flex-wrap: wrap;">
+                                            <div>
+                                                <div style="display: inline-flex; margin-bottom: 0.45rem; padding: 0.22rem 0.55rem; border-radius: 999px; background: #d9eaf6; color: #0b4f75; font-size: 0.75rem; font-weight: 800;">
+                                                    {{ apiRequest.method }}
+                                                </div>
+                                                <h3 style="margin: 0 0 0.3rem; color: #173247;">{{ apiRequest.name }}</h3>
+                                                <p style="margin: 0; color: #5a6c79; word-break: break-all;">{{ apiRequest.url }}</p>
+                                            </div>
+                                            <span style="color: #8a5c2c; font-weight: 700;">Ouvrir →</span>
+                                        </div>
+                                    </article>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div style="padding: 1rem 1.1rem; border-radius: 1rem; background: #f8fbfc; border: 1px dashed #cddae3; color: #5a6c79;">
+                            Aucune requete pour le moment. Cree la premiere dans le panneau de droite.
+                        </div>
+                    {% endif %}
+                </article>
+
+                <aside style="background: rgba(255,255,255,0.88); border: 1px solid rgba(23,50,71,0.12); border-radius: 1.5rem; padding: 1.35rem;">
+                    <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Nouvelle requete</p>
+                    <h2 style="margin: 0 0 0.9rem; color: #173247; font-size: 1.25rem;">Configurer un appel HTTP</h2>
+
+                    <form method="post" style="display: grid; gap: 0.9rem;">
+                        <input type="hidden" name="_token" value="{{ csrf_token('collection_action') }}">
+                        <input type="hidden" name="intent" value="create_request">
+
+                        <label style="display: grid; gap: 0.35rem;">
+                            <span style="font-weight: 700; color: #173247;">Nom</span>
+                            <input type="text" name="name" required placeholder="Ex. Login utilisateur" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                        </label>
+
+                        <div style="display: grid; gap: 0.9rem; grid-template-columns: 120px 1fr;">
+                            <label style="display: grid; gap: 0.35rem;">
+                                <span style="font-weight: 700; color: #173247;">Methode</span>
+                                <select name="method" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; background: #fff;">
+                                    {% for method in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] %}
+                                        <option value="{{ method }}">{{ method }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+
+                            <label style="display: grid; gap: 0.35rem;">
+                                <span style="font-weight: 700; color: #173247;">URL</span>
+                                <input type="url" name="url" required placeholder="https://httpbin.org/post" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                            </label>
+                        </div>
+
+                        <label style="display: grid; gap: 0.35rem;">
+                            <span style="font-weight: 700; color: #173247;">Description</span>
+                            <textarea name="description" rows="2" placeholder="Optionnel" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; resize: vertical;"></textarea>
+                        </label>
+
+                        <label style="display: grid; gap: 0.35rem;">
+                            <span style="font-weight: 700; color: #173247;">Headers</span>
+                            <textarea name="headers_text" rows="5" placeholder="Content-Type: application/json&#10;# X-Disabled: value" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; resize: vertical;"></textarea>
+                        </label>
+
+                        <label style="display: grid; gap: 0.35rem;">
+                            <span style="font-weight: 700; color: #173247;">Query params</span>
+                            <textarea name="query_params_text" rows="4" placeholder="page=1&#10;limit=20" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; resize: vertical;"></textarea>
+                        </label>
+
+                        <div style="display: grid; gap: 0.9rem; grid-template-columns: 140px 1fr;">
+                            <label style="display: grid; gap: 0.35rem;">
+                                <span style="font-weight: 700; color: #173247;">Body</span>
+                                <select name="body_mode" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; background: #fff;">
+                                    <option value="raw">raw</option>
+                                    <option value="json">json</option>
+                                </select>
+                            </label>
+                            <label style="display: grid; gap: 0.35rem;">
+                                <span style="font-weight: 700; color: #173247;">Contenu</span>
+                                <textarea name="body_content" rows="5" placeholder='{"email":"john@example.test"}' style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; resize: vertical;"></textarea>
+                            </label>
+                        </div>
+
+                        <button type="submit" style="border: 0; border-radius: 999px; background: #173247; color: #fff; padding: 0.95rem 1.15rem; font: inherit; font-weight: 700; cursor: pointer;">
+                            Creer la requete
+                        </button>
+                    </form>
+                </aside>
+            </section>
+        </div>
+    </main>
+{% endblock %}

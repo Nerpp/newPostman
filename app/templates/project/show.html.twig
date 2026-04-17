@@ -1,0 +1,323 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ project.name }}{% endblock %}
+
+{% block body %}
+    <main style="min-height: 100vh; background: linear-gradient(135deg, #f4efe7 0%, #edf3f6 52%, #dde8ef 100%); padding: 2rem 1.25rem 3rem;">
+        <div style="max-width: 1120px; margin: 0 auto;">
+            <div style="display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem;">
+                <div>
+                    <a href="{{ path('app_home') }}" style="display: inline-block; margin-bottom: 0.7rem; color: #6a7d8a; text-decoration: none; font-weight: 700;">← Retour au dashboard</a>
+                    <p style="margin: 0 0 0.5rem; font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: #8a5c2c;">
+                        Workspace · {{ project.workspace.name }}
+                    </p>
+                    <h1 style="margin: 0; font-size: clamp(2rem, 4vw, 3rem); color: #173247;">{{ project.name }}</h1>
+                    <p style="margin: 0.8rem 0 0; color: #566876; max-width: 48rem;">
+                        {{ project.description ?: 'Projet sans description. Tu peux commencer par creer une collection de requetes.' }}
+                    </p>
+                </div>
+
+                <div style="display: inline-flex; padding: 0.55rem 0.9rem; border-radius: 999px; background: rgba(255,255,255,0.84); color: #35566e; border: 1px solid rgba(23,50,71,0.1); font-weight: 700;">
+                    Connecte en tant que {{ user.email }}
+                </div>
+            </div>
+
+            {% for message in app.flashes('project_success') %}
+                <div style="margin-bottom: 1rem; padding: 1rem 1.1rem; border-radius: 1rem; background: #e1f4e8; color: #135132; border: 1px solid #b6dfc1;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            {% for message in app.flashes('project_error') %}
+                <div style="margin-bottom: 1rem; padding: 1rem 1.1rem; border-radius: 1rem; background: #fdecec; color: #8b1e1e; border: 1px solid #f3c1c1;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.75rem;">
+                <article style="background: rgba(255,255,255,0.84); border: 1px solid rgba(23,50,71,0.1); border-radius: 1.35rem; padding: 1.25rem;">
+                    <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Collections</p>
+                    <strong style="font-size: 2rem; color: #173247;">{{ collections|length }}</strong>
+                </article>
+                <article style="background: rgba(255,255,255,0.84); border: 1px solid rgba(23,50,71,0.1); border-radius: 1.35rem; padding: 1.25rem;">
+                    <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Membres</p>
+                    <strong style="font-size: 2rem; color: #173247;">{{ members|length }}</strong>
+                </article>
+                <article style="background: rgba(255,255,255,0.84); border: 1px solid rgba(23,50,71,0.1); border-radius: 1.35rem; padding: 1.25rem;">
+                    <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Authentifications</p>
+                    <strong style="font-size: 2rem; color: #173247;">{{ authProfiles|length }}</strong>
+                </article>
+                <article style="background: rgba(255,255,255,0.84); border: 1px solid rgba(23,50,71,0.1); border-radius: 1.35rem; padding: 1.25rem;">
+                    <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Cree le</p>
+                    <strong style="font-size: 1.4rem; color: #173247;">{{ project.createdAt|date('d/m/Y') }}</strong>
+                </article>
+            </section>
+
+            <section style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem;">
+                <article style="background: rgba(255,255,255,0.88); border: 1px solid rgba(23,50,71,0.12); border-radius: 1.5rem; padding: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                        <div>
+                            <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Collections du projet</p>
+                            <h2 style="margin: 0; color: #173247;">Organisation des requetes</h2>
+                        </div>
+                    </div>
+
+                            {% if collections is not empty %}
+                                <div style="display: grid; gap: 0.9rem;">
+                                    {% for collection in collections %}
+                                        <a href="{{ path('app_collection_show', {id: collection.id}) }}" style="display: block; text-decoration: none; color: inherit;">
+                                            <article style="padding: 1rem 1.1rem; border-radius: 1rem; background: #f8fbfc; border: 1px solid #dbe7ee;">
+                                                <div style="display: flex; justify-content: space-between; gap: 1rem; align-items: start; flex-wrap: wrap;">
+                                                    <div>
+                                                        <h3 style="margin: 0 0 0.35rem; color: #173247;">{{ collection.name }}</h3>
+                                                        <p style="margin: 0; color: #5a6c79;">
+                                                            {{ collection.description ?: 'Aucune description pour cette collection.' }}
+                                                        </p>
+                                                    </div>
+                                                    <div style="display: grid; gap: 0.35rem; justify-items: end;">
+                                                        <span style="display: inline-flex; padding: 0.45rem 0.75rem; border-radius: 999px; background: #eef4f7; color: #35566e; font-weight: 700;">
+                                                            Ordre {{ collection.sortOrder }}
+                                                        </span>
+                                                        <span style="color: #8a5c2c; font-weight: 700;">Ouvrir →</span>
+                                                    </div>
+                                                </div>
+                                            </article>
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                    {% else %}
+                        <div style="padding: 1rem 1.1rem; border-radius: 1rem; background: #f8fbfc; border: 1px dashed #cddae3; color: #5a6c79;">
+                            Ce projet ne contient encore aucune collection.
+                        </div>
+                    {% endif %}
+
+                    <div style="margin-top: 1.35rem; padding-top: 1.35rem; border-top: 1px solid rgba(23,50,71,0.08); display: grid; gap: 0.9rem;">
+                        <div>
+                            <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Authentifications reutilisables</p>
+                            <h2 style="margin: 0; color: #173247; font-size: 1.35rem;">Profils d'authentification du projet</h2>
+                        </div>
+
+                        {% if authProfiles is not empty %}
+                            <div style="display: grid; gap: 0.95rem;">
+                                {% for profile in authProfiles %}
+                                    <article style="padding: 1rem 1.05rem; border-radius: 1rem; background: linear-gradient(135deg, #f8fbfc 0%, #fff8f1 100%); border: 1px solid #dbe7ee;">
+                                        <div style="display: flex; justify-content: space-between; gap: 1rem; align-items: start; flex-wrap: wrap; margin-bottom: 0.85rem;">
+                                            <div>
+                                                <div style="display: inline-flex; gap: 0.5rem; align-items: center; margin-bottom: 0.35rem;">
+                                                    <strong style="color: #173247;">{{ profile.name }}</strong>
+                                                    <span style="display: inline-flex; padding: 0.3rem 0.65rem; border-radius: 999px; background: #e9f1f5; color: #35566e; font-size: 0.82rem; font-weight: 700;">{{ profile.type }}</span>
+                                                </div>
+                                                <p style="margin: 0; color: #5a6c79;">
+                                                    {{ profile.description ?: 'Aucune description.' }}
+                                                </p>
+                                            </div>
+                                            <div style="color: #647684; font-size: 0.92rem;">
+                                                {% if profile.type == 'basic' %}
+                                                    Username : {{ profile.configPreview.username ?: 'non renseigne' }} · mot de passe masque
+                                                {% elseif profile.type == 'api_key' %}
+                                                    {{ profile.configPreview.placement ?: 'header' }} · {{ profile.configPreview.name ?: 'api_key' }} · valeur masquee
+                                                {% else %}
+                                                    Bearer token masque
+                                                {% endif %}
+                                            </div>
+                                        </div>
+
+                                        <form method="post" style="display: grid; gap: 0.8rem;">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('project_action') }}">
+                                            <input type="hidden" name="intent" value="update_auth_profile">
+                                            <input type="hidden" name="profile_id" value="{{ profile.id }}">
+
+                                            <div style="display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                                                <label style="display: grid; gap: 0.35rem;">
+                                                    <span style="font-weight: 700; color: #173247;">Nom</span>
+                                                    <input type="text" name="profile_name" value="{{ profile.name }}" style="border: 1px solid #c8d5df; border-radius: 0.85rem; padding: 0.8rem 0.9rem; font: inherit;">
+                                                </label>
+
+                                                <label style="display: grid; gap: 0.35rem;">
+                                                    <span style="font-weight: 700; color: #173247;">Type</span>
+                                                    <select name="profile_type" style="border: 1px solid #c8d5df; border-radius: 0.85rem; padding: 0.8rem 0.9rem; font: inherit; background: #fff;">
+                                                        {% for authType in ['bearer', 'basic', 'api_key'] %}
+                                                            <option value="{{ authType }}" {{ profile.type == authType ? 'selected' : '' }}>{{ authType }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </label>
+                                            </div>
+
+                                            <label style="display: grid; gap: 0.35rem;">
+                                                <span style="font-weight: 700; color: #173247;">Description</span>
+                                                <textarea name="profile_description" rows="2" style="border: 1px solid #c8d5df; border-radius: 0.85rem; padding: 0.8rem 0.9rem; font: inherit; resize: vertical;">{{ profile.description }}</textarea>
+                                            </label>
+
+                                            <div style="display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                                                <label style="display: grid; gap: 0.35rem;">
+                                                    <span style="font-weight: 700; color: #173247;">Bearer token</span>
+                                                    <input type="text" name="profile_token" value="" placeholder="Laisse vide pour conserver le token" style="border: 1px solid #c8d5df; border-radius: 0.85rem; padding: 0.8rem 0.9rem; font: inherit;">
+                                                </label>
+                                                <label style="display: grid; gap: 0.35rem;">
+                                                    <span style="font-weight: 700; color: #173247;">Basic username</span>
+                                                    <input type="text" name="profile_username" value="{{ profile.type == 'basic' ? (profile.configPreview.username ?: '') : '' }}" placeholder="john@example.test" style="border: 1px solid #c8d5df; border-radius: 0.85rem; padding: 0.8rem 0.9rem; font: inherit;">
+                                                </label>
+                                                <label style="display: grid; gap: 0.35rem;">
+                                                    <span style="font-weight: 700; color: #173247;">Basic password</span>
+                                                    <input type="password" name="profile_password" value="" placeholder="Laisse vide pour conserver le mot de passe" style="border: 1px solid #c8d5df; border-radius: 0.85rem; padding: 0.8rem 0.9rem; font: inherit;">
+                                                </label>
+                                            </div>
+
+                                            <div style="display: grid; gap: 0.8rem; grid-template-columns: 150px 1fr 1fr;">
+                                                <label style="display: grid; gap: 0.35rem;">
+                                                    <span style="font-weight: 700; color: #173247;">API key placement</span>
+                                                    <select name="profile_api_key_placement" style="border: 1px solid #c8d5df; border-radius: 0.85rem; padding: 0.8rem 0.9rem; font: inherit; background: #fff;">
+                                                        <option value="header" {{ profile.type == 'api_key' and profile.configPreview.placement == 'query' ? '' : 'selected' }}>header</option>
+                                                        <option value="query" {{ profile.type == 'api_key' and profile.configPreview.placement == 'query' ? 'selected' : '' }}>query</option>
+                                                    </select>
+                                                </label>
+                                                <label style="display: grid; gap: 0.35rem;">
+                                                    <span style="font-weight: 700; color: #173247;">API key name</span>
+                                                    <input type="text" name="profile_api_key_name" value="{{ profile.type == 'api_key' ? (profile.configPreview.name ?: '') : '' }}" placeholder="X-API-Key" style="border: 1px solid #c8d5df; border-radius: 0.85rem; padding: 0.8rem 0.9rem; font: inherit;">
+                                                </label>
+                                                <label style="display: grid; gap: 0.35rem;">
+                                                    <span style="font-weight: 700; color: #173247;">API key value</span>
+                                                    <input type="text" name="profile_api_key_value" value="" placeholder="Laisse vide pour conserver la cle" style="border: 1px solid #c8d5df; border-radius: 0.85rem; padding: 0.8rem 0.9rem; font: inherit;">
+                                                </label>
+                                            </div>
+
+                                            <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+                                                <button type="submit" style="border: 0; border-radius: 999px; background: #173247; color: #fff; padding: 0.85rem 1.1rem; font: inherit; font-weight: 700; cursor: pointer;">
+                                                    Mettre a jour
+                                                </button>
+                                                <span style="color: #647684; font-size: 0.9rem;">Laisser les champs secrets vides conserve la valeur actuelle.</span>
+                                            </div>
+                                        </form>
+
+                                        <form method="post" style="margin-top: 0.7rem;">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('project_action') }}">
+                                            <input type="hidden" name="intent" value="delete_auth_profile">
+                                            <input type="hidden" name="profile_id" value="{{ profile.id }}">
+                                            <button type="submit" style="border: 1px solid #e2b4b4; border-radius: 999px; background: #fff4f4; color: #8b1e1e; padding: 0.85rem 1.1rem; font: inherit; font-weight: 700; cursor: pointer;">
+                                                Supprimer
+                                            </button>
+                                        </form>
+                                    </article>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div style="padding: 1rem 1.1rem; border-radius: 1rem; background: #f8fbfc; border: 1px dashed #cddae3; color: #5a6c79;">
+                                Aucun profil d'authentification pour le moment. Cree-en un dans le panneau de droite pour reutiliser un bearer, un basic ou une API key dans toutes tes requetes.
+                            </div>
+                        {% endif %}
+                    </div>
+                </article>
+
+                <aside style="display: grid; gap: 1.25rem;">
+                    <section style="background: rgba(255,255,255,0.88); border: 1px solid rgba(23,50,71,0.12); border-radius: 1.5rem; padding: 1.35rem;">
+                        <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Action rapide</p>
+                        <h2 style="margin: 0 0 0.9rem; color: #173247; font-size: 1.25rem;">Creer une collection</h2>
+
+                        <form method="post" style="display: grid; gap: 0.9rem;">
+                            <input type="hidden" name="_token" value="{{ csrf_token('project_action') }}">
+                            <input type="hidden" name="intent" value="create_collection">
+
+                            <label style="display: grid; gap: 0.4rem;">
+                                <span style="font-weight: 700; color: #173247;">Nom</span>
+                                <input type="text" name="name" required placeholder="Ex. Authentification" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                            </label>
+
+                            <label style="display: grid; gap: 0.4rem;">
+                                <span style="font-weight: 700; color: #173247;">Description</span>
+                                <textarea name="description" rows="4" placeholder="Optionnel" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; resize: vertical;"></textarea>
+                            </label>
+
+                            <button type="submit" style="border: 0; border-radius: 999px; background: #173247; color: #fff; padding: 0.95rem 1.15rem; font: inherit; font-weight: 700; cursor: pointer;">
+                                Ajouter la collection
+                            </button>
+                        </form>
+                    </section>
+
+                    <section style="background: rgba(255,255,255,0.88); border: 1px solid rgba(23,50,71,0.12); border-radius: 1.5rem; padding: 1.35rem;">
+                        <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Authentifications</p>
+                        <h2 style="margin: 0 0 0.9rem; color: #173247; font-size: 1.25rem;">Creer un profil reutilisable</h2>
+
+                        <form method="post" style="display: grid; gap: 0.9rem;">
+                            <input type="hidden" name="_token" value="{{ csrf_token('project_action') }}">
+                            <input type="hidden" name="intent" value="create_auth_profile">
+
+                            <label style="display: grid; gap: 0.4rem;">
+                                <span style="font-weight: 700; color: #173247;">Nom</span>
+                                <input type="text" name="profile_name" required placeholder="Ex. API mobile prod" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                            </label>
+
+                            <label style="display: grid; gap: 0.4rem;">
+                                <span style="font-weight: 700; color: #173247;">Type</span>
+                                <select name="profile_type" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; background: #fff;">
+                                    {% for authType in ['bearer', 'basic', 'api_key'] %}
+                                        <option value="{{ authType }}">{{ authType }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+
+                            <label style="display: grid; gap: 0.4rem;">
+                                <span style="font-weight: 700; color: #173247;">Description</span>
+                                <textarea name="profile_description" rows="3" placeholder="Optionnel" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; resize: vertical;"></textarea>
+                            </label>
+
+                            <label style="display: grid; gap: 0.4rem;">
+                                <span style="font-weight: 700; color: #173247;">Bearer token</span>
+                                <input type="text" name="profile_token" placeholder="Utilise ce champ pour un bearer" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                            </label>
+
+                            <div style="display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+                                <label style="display: grid; gap: 0.4rem;">
+                                    <span style="font-weight: 700; color: #173247;">Basic username</span>
+                                    <input type="text" name="profile_username" placeholder="john@example.test" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                                </label>
+                                <label style="display: grid; gap: 0.4rem;">
+                                    <span style="font-weight: 700; color: #173247;">Basic password</span>
+                                    <input type="password" name="profile_password" placeholder="Mot de passe" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                                </label>
+                            </div>
+
+                            <div style="display: grid; gap: 0.75rem; grid-template-columns: 130px 1fr 1fr;">
+                                <label style="display: grid; gap: 0.4rem;">
+                                    <span style="font-weight: 700; color: #173247;">Placement</span>
+                                    <select name="profile_api_key_placement" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; background: #fff;">
+                                        <option value="header">header</option>
+                                        <option value="query">query</option>
+                                    </select>
+                                </label>
+                                <label style="display: grid; gap: 0.4rem;">
+                                    <span style="font-weight: 700; color: #173247;">API key name</span>
+                                    <input type="text" name="profile_api_key_name" value="X-API-Key" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                                </label>
+                                <label style="display: grid; gap: 0.4rem;">
+                                    <span style="font-weight: 700; color: #173247;">API key value</span>
+                                    <input type="text" name="profile_api_key_value" placeholder="Valeur de cle" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                                </label>
+                            </div>
+
+                            <div style="padding: 0.85rem 0.95rem; border-radius: 1rem; background: #f8fbfc; border: 1px dashed #d0dce4; color: #5a6c79;">
+                                Choisis un seul type utile pour ce profil. Les secrets sont chiffrés en base et ne seront pas reaffiches en clair ensuite.
+                            </div>
+
+                            <button type="submit" style="border: 0; border-radius: 999px; background: #8a5c2c; color: #fff; padding: 0.95rem 1.15rem; font: inherit; font-weight: 700; cursor: pointer;">
+                                Ajouter le profil
+                            </button>
+                        </form>
+                    </section>
+
+                    <section style="background: rgba(255,255,255,0.88); border: 1px solid rgba(23,50,71,0.12); border-radius: 1.5rem; padding: 1.35rem;">
+                        <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Equipe</p>
+                        <h2 style="margin: 0 0 0.9rem; color: #173247; font-size: 1.25rem;">Membres du projet</h2>
+                        <div style="display: grid; gap: 0.7rem;">
+                            {% for member in members %}
+                                <div style="padding: 0.85rem 0.95rem; border-radius: 1rem; background: #f8fbfc; border: 1px solid #dbe7ee;">
+                                    <strong style="display: block; color: #173247;">{{ member.user.email }}</strong>
+                                    <span style="color: #647684;">Role : {{ member.role }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </section>
+                </aside>
+            </section>
+        </div>
+    </main>
+{% endblock %}

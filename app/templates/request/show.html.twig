@@ -1,0 +1,271 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ apiRequest.name }}{% endblock %}
+
+{% block body %}
+    <main style="min-height: 100vh; background: linear-gradient(135deg, #f4efe7 0%, #edf3f6 52%, #dde8ef 100%); padding: 2rem 1.25rem 3rem;">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <div style="display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem;">
+                <div>
+                    <a href="{{ path('app_collection_show', {id: apiRequest.collection.id}) }}" style="display: inline-block; margin-bottom: 0.7rem; color: #6a7d8a; text-decoration: none; font-weight: 700;">← Retour a la collection</a>
+                    <p style="margin: 0 0 0.5rem; font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: #8a5c2c;">
+                        Requete · {{ apiRequest.collection.name }}
+                    </p>
+                    <h1 style="margin: 0; font-size: clamp(2rem, 4vw, 3rem); color: #173247;">{{ apiRequest.name }}</h1>
+                    <p style="margin: 0.8rem 0 0; color: #566876; max-width: 48rem;">
+                        Modifie la configuration HTTP, puis clique sur <strong>Envoyer</strong> pour tester comme dans Postman.
+                    </p>
+                </div>
+                <div style="display: inline-flex; gap: 0.7rem; align-items: center;">
+                    <span style="display: inline-flex; padding: 0.35rem 0.7rem; border-radius: 999px; background: #d9eaf6; color: #0b4f75; font-weight: 800;">{{ apiRequest.method }}</span>
+                    <span style="display: inline-flex; padding: 0.55rem 0.9rem; border-radius: 999px; background: rgba(255,255,255,0.84); color: #35566e; border: 1px solid rgba(23,50,71,0.1); font-weight: 700;">
+                        {{ executions|length }} execution{{ executions|length > 1 ? 's' : '' }}
+                    </span>
+                </div>
+            </div>
+
+            {% for message in app.flashes('request_success') %}
+                <div style="margin-bottom: 1rem; padding: 1rem 1.1rem; border-radius: 1rem; background: #e1f4e8; color: #135132; border: 1px solid #b6dfc1;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            {% for message in app.flashes('request_error') %}
+                <div style="margin-bottom: 1rem; padding: 1rem 1.1rem; border-radius: 1rem; background: #fdecec; color: #8b1e1e; border: 1px solid #f3c1c1;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            <section style="display: grid; grid-template-columns: 1.2fr 0.95fr; gap: 1.25rem;">
+                <article style="background: rgba(255,255,255,0.88); border: 1px solid rgba(23,50,71,0.12); border-radius: 1.5rem; padding: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem;">
+                        <div>
+                            <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Configuration</p>
+                            <h2 style="margin: 0; color: #173247;">Envoyer une requete HTTP</h2>
+                        </div>
+                        <form method="post">
+                            <input type="hidden" name="_token" value="{{ csrf_token('api_request_action') }}">
+                            <input type="hidden" name="intent" value="execute_request">
+                            <button type="submit" style="border: 0; border-radius: 999px; background: #173247; color: #fff; padding: 0.95rem 1.2rem; font: inherit; font-weight: 700; cursor: pointer;">
+                                Envoyer
+                            </button>
+                        </form>
+                    </div>
+
+                    <form method="post" style="display: grid; gap: 0.9rem;">
+                        <input type="hidden" name="_token" value="{{ csrf_token('api_request_action') }}">
+                        <input type="hidden" name="intent" value="update_request">
+
+                        <label style="display: grid; gap: 0.35rem;">
+                            <span style="font-weight: 700; color: #173247;">Nom</span>
+                            <input type="text" name="name" required value="{{ form.name }}" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                        </label>
+
+                        <div style="display: grid; gap: 0.9rem; grid-template-columns: 120px 1fr;">
+                            <label style="display: grid; gap: 0.35rem;">
+                                <span style="font-weight: 700; color: #173247;">Methode</span>
+                                <select name="method" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; background: #fff;">
+                                    {% for method in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] %}
+                                        <option value="{{ method }}" {{ form.method == method ? 'selected' : '' }}>{{ method }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+
+                            <label style="display: grid; gap: 0.35rem;">
+                                <span style="font-weight: 700; color: #173247;">URL</span>
+                                <input type="url" name="url" required value="{{ form.url }}" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                            </label>
+                        </div>
+
+                        <label style="display: grid; gap: 0.35rem;">
+                            <span style="font-weight: 700; color: #173247;">Description</span>
+                            <textarea name="description" rows="2" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; resize: vertical;">{{ form.description }}</textarea>
+                        </label>
+
+                        <label style="display: grid; gap: 0.35rem;">
+                            <span style="font-weight: 700; color: #173247;">Headers</span>
+                            <textarea name="headers_text" rows="5" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; resize: vertical;">{{ form.headers_text }}</textarea>
+                        </label>
+
+                        <label style="display: grid; gap: 0.35rem;">
+                            <span style="font-weight: 700; color: #173247;">Query params</span>
+                            <textarea name="query_params_text" rows="4" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; resize: vertical;">{{ form.query_params_text }}</textarea>
+                        </label>
+
+                        <div style="display: grid; gap: 0.9rem; grid-template-columns: 140px 1fr;">
+                            <label style="display: grid; gap: 0.35rem;">
+                                <span style="font-weight: 700; color: #173247;">Body</span>
+                                <select name="body_mode" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; background: #fff;">
+                                    <option value="raw" {{ form.body_mode == 'raw' ? 'selected' : '' }}>raw</option>
+                                    <option value="json" {{ form.body_mode == 'json' ? 'selected' : '' }}>json</option>
+                                </select>
+                            </label>
+                            <label style="display: grid; gap: 0.35rem;">
+                                <span style="font-weight: 700; color: #173247;">Contenu</span>
+                                <textarea name="body_content" rows="7" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; resize: vertical;">{{ form.body_content }}</textarea>
+                            </label>
+                        </div>
+
+                        <div style="display: grid; gap: 0.95rem; padding: 1rem; border-radius: 1.15rem; background: linear-gradient(135deg, rgba(237,243,246,0.9) 0%, rgba(255,248,241,0.95) 100%); border: 1px solid rgba(23,50,71,0.1);">
+                            <div>
+                                <p style="margin: 0 0 0.35rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Authentification</p>
+                                <h3 style="margin: 0; color: #173247; font-size: 1.1rem;">Choisis comment la requete doit s'authentifier</h3>
+                            </div>
+
+                            <div style="display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                                <label style="display: grid; gap: 0.35rem;">
+                                    <span style="font-weight: 700; color: #173247;">Mode</span>
+                                    <select name="auth_mode" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; background: #fff;">
+                                        <option value="none" {{ form.auth_mode == 'none' ? 'selected' : '' }}>Aucun</option>
+                                        <option value="project_profile" {{ form.auth_mode == 'project_profile' ? 'selected' : '' }}>Profil du projet</option>
+                                        <option value="inline" {{ form.auth_mode == 'inline' ? 'selected' : '' }}>Auth specifique a cette requete</option>
+                                    </select>
+                                </label>
+
+                                <label style="display: grid; gap: 0.35rem;">
+                                    <span style="font-weight: 700; color: #173247;">Profil du projet</span>
+                                    <select name="auth_profile_id" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; background: #fff;">
+                                        <option value="">Choisir un profil</option>
+                                        {% for profile in authProfiles %}
+                                            <option value="{{ profile.id }}" {{ form.auth_profile_id == profile.id ? 'selected' : '' }}>
+                                                {{ profile.name }} · {{ profile.type }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </label>
+
+                                <label style="display: grid; gap: 0.35rem;">
+                                    <span style="font-weight: 700; color: #173247;">Type inline</span>
+                                    <select name="auth_inline_type" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; background: #fff;">
+                                        <option value="bearer" {{ form.auth_inline_type == 'bearer' ? 'selected' : '' }}>bearer</option>
+                                        <option value="basic" {{ form.auth_inline_type == 'basic' ? 'selected' : '' }}>basic</option>
+                                        <option value="api_key" {{ form.auth_inline_type == 'api_key' ? 'selected' : '' }}>api_key</option>
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div style="display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                                <label style="display: grid; gap: 0.35rem;">
+                                    <span style="font-weight: 700; color: #173247;">Bearer token</span>
+                                    <input type="text" name="auth_token" value="{{ form.auth_token }}" placeholder="Laisse vide pour conserver le token" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                                </label>
+
+                                <label style="display: grid; gap: 0.35rem;">
+                                    <span style="font-weight: 700; color: #173247;">Basic username</span>
+                                    <input type="text" name="auth_username" value="{{ form.auth_username }}" placeholder="john@example.test" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                                </label>
+
+                                <label style="display: grid; gap: 0.35rem;">
+                                    <span style="font-weight: 700; color: #173247;">Basic password</span>
+                                    <input type="password" name="auth_password" value="{{ form.auth_password }}" placeholder="Laisse vide pour conserver le mot de passe" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                                </label>
+                            </div>
+
+                            <div style="display: grid; gap: 0.9rem; grid-template-columns: 160px 1fr 1fr;">
+                                <label style="display: grid; gap: 0.35rem;">
+                                    <span style="font-weight: 700; color: #173247;">API key placement</span>
+                                    <select name="auth_api_key_placement" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit; background: #fff;">
+                                        <option value="header" {{ form.auth_api_key_placement == 'header' ? 'selected' : '' }}>header</option>
+                                        <option value="query" {{ form.auth_api_key_placement == 'query' ? 'selected' : '' }}>query</option>
+                                    </select>
+                                </label>
+
+                                <label style="display: grid; gap: 0.35rem;">
+                                    <span style="font-weight: 700; color: #173247;">API key name</span>
+                                    <input type="text" name="auth_api_key_name" value="{{ form.auth_api_key_name }}" placeholder="X-API-Key" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                                </label>
+
+                                <label style="display: grid; gap: 0.35rem;">
+                                    <span style="font-weight: 700; color: #173247;">API key value</span>
+                                    <input type="text" name="auth_api_key_value" value="{{ form.auth_api_key_value }}" placeholder="Laisse vide pour conserver la cle" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.85rem 0.95rem; font: inherit;">
+                                </label>
+                            </div>
+
+                            <div style="padding: 0.8rem 0.95rem; border-radius: 1rem; background: rgba(255,255,255,0.7); border: 1px dashed #d0dce4; color: #566876;">
+                                Si tu choisis <strong>Profil du projet</strong>, les champs inline sont ignores. Si tu restes en <strong>Auth specifique</strong>, laisser le token, le mot de passe ou la cle vides conserve le secret deja stocke.
+                            </div>
+                        </div>
+
+                        <button type="submit" style="border: 0; border-radius: 999px; background: #8a5c2c; color: #fff; padding: 0.95rem 1.15rem; font: inherit; font-weight: 700; cursor: pointer;">
+                            Enregistrer la requete
+                        </button>
+                    </form>
+                </article>
+
+                <aside style="display: grid; gap: 1.25rem;">
+                    <section style="background: rgba(255,255,255,0.88); border: 1px solid rgba(23,50,71,0.12); border-radius: 1.5rem; padding: 1.35rem;">
+                        <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Derniere reponse</p>
+                        <h2 style="margin: 0 0 0.9rem; color: #173247; font-size: 1.25rem;">Resultat de l'envoi</h2>
+
+                        {% if latestExecution %}
+                            <div style="display: grid; gap: 0.8rem;">
+                                <div style="padding: 1rem 1.1rem; border-radius: 1rem; background: {{ latestExecutionInsight.executionTone == 'success' ? '#e1f4e8' : (latestExecutionInsight.executionTone == 'warning' ? '#fff2dd' : '#fdecec') }}; border: 1px solid {{ latestExecutionInsight.executionTone == 'success' ? '#b6dfc1' : (latestExecutionInsight.executionTone == 'warning' ? '#f0d39a' : '#f3c1c1') }};">
+                                    <strong style="display: block; color: #173247;">Statut d'execution</strong>
+                                    <span style="color: #35566e;">{{ latestExecutionInsight.executionLabel }}</span>
+                                </div>
+
+                                <div style="padding: 0.9rem 1rem; border-radius: 1rem; background: {{ latestExecutionInsight.httpTone == 'danger' ? '#fdecec' : (latestExecutionInsight.httpTone == 'warning' ? '#fff2dd' : '#f8fbfc') }}; border: 1px solid {{ latestExecutionInsight.httpTone == 'danger' ? '#f3c1c1' : (latestExecutionInsight.httpTone == 'warning' ? '#f0d39a' : '#dbe7ee') }};">
+                                    <strong style="display: block; color: #173247;">Statut HTTP</strong>
+                                    <span style="color: #5a6c79;">{{ latestExecution.responseStatusCode ?: 'n/a' }}</span>
+                                </div>
+                                <div style="padding: 0.9rem 1rem; border-radius: 1rem; background: #f8fbfc; border: 1px solid #dbe7ee;">
+                                    <strong style="display: block; color: #173247;">Duree</strong>
+                                    <span style="color: #5a6c79;">{{ latestExecution.durationMs ?: 0 }} ms</span>
+                                </div>
+
+                                {% if latestExecution.errorMessage %}
+                                    <div style="padding: 0.9rem 1rem; border-radius: 1rem; background: #fdecec; border: 1px solid #f3c1c1; color: #8b1e1e;">
+                                        {{ latestExecution.errorMessage }}
+                                    </div>
+                                {% endif %}
+
+                                {% if latestExecutionInsight.hasBusinessError %}
+                                    <div style="padding: 1rem 1.1rem; border-radius: 1rem; background: #fff2dd; border: 1px solid #f0d39a; color: #7a4b00;">
+                                        <strong style="display: block; margin-bottom: 0.35rem;">{{ latestExecutionInsight.businessErrorTitle }}</strong>
+                                        <span>{{ latestExecutionInsight.businessErrorMessage }}</span>
+                                    </div>
+                                {% endif %}
+
+                                <div>
+                                    <strong style="display: block; margin-bottom: 0.45rem; color: #173247;">Headers</strong>
+                                    <pre style="margin: 0; white-space: pre-wrap; word-break: break-word; font: 0.92rem/1.45 monospace; background: #0f2230; color: #eef5f8; padding: 1rem; border-radius: 1rem;">{{ latestExecution.responseHeaders ? latestExecution.responseHeaders|json_encode(constant('JSON_PRETTY_PRINT')) : 'Aucun header' }}</pre>
+                                </div>
+
+                                <div>
+                                    <strong style="display: block; margin-bottom: 0.45rem; color: #173247;">Body</strong>
+                                    <pre style="margin: 0; white-space: pre-wrap; word-break: break-word; font: 0.92rem/1.45 monospace; background: #0f2230; color: #eef5f8; padding: 1rem; border-radius: 1rem;">{{ latestExecution.responseBody ?: 'Aucun body' }}</pre>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div style="padding: 1rem 1.1rem; border-radius: 1rem; background: #f8fbfc; border: 1px dashed #cddae3; color: #5a6c79;">
+                                Aucune execution pour le moment. Clique sur <strong>Envoyer</strong> pour lancer le premier test.
+                            </div>
+                        {% endif %}
+                    </section>
+
+                    <section style="background: rgba(255,255,255,0.88); border: 1px solid rgba(23,50,71,0.12); border-radius: 1.5rem; padding: 1.35rem;">
+                        <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Historique</p>
+                        <h2 style="margin: 0 0 0.9rem; color: #173247; font-size: 1.25rem;">Executions precedentes</h2>
+
+                        {% if executions is not empty %}
+                            <div style="display: grid; gap: 0.7rem;">
+                                {% for execution in executions %}
+                                    <div style="padding: 0.85rem 0.95rem; border-radius: 1rem; background: #f8fbfc; border: 1px solid #dbe7ee;">
+                                        <strong style="display: block; color: #173247;">
+                                            {{ execution.executedAt|date('d/m/Y H:i:s') }}
+                                        </strong>
+                                        <span style="color: #647684;">
+                                            {{ execution.status == 'succeeded' ? 'execution OK' : (execution.status == 'blocked' ? 'execution bloquee' : 'execution en erreur') }}{% if execution.responseStatusCode %} · HTTP {{ execution.responseStatusCode }}{% endif %}
+                                        </span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p style="margin: 0; color: #5a6c79;">Aucun historique disponible.</p>
+                        {% endif %}
+                    </section>
+                </aside>
+            </section>
+        </div>
+    </main>
+{% endblock %}

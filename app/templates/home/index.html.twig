@@ -1,7 +1,150 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Accueil{% endblock %}
+{% block title %}Dashboard{% endblock %}
 
 {% block body %}
-    <div id="app"></div>
+    <main style="min-height: 100vh; background: linear-gradient(135deg, #f4efe7 0%, #edf3f6 52%, #dde8ef 100%); padding: 2rem 1.25rem 3rem;">
+        <div style="max-width: 1100px; margin: 0 auto;">
+            <header style="display: flex; justify-content: space-between; gap: 1rem; align-items: center; margin-bottom: 2rem; flex-wrap: wrap;">
+                <div>
+                    <p style="margin: 0 0 0.5rem; font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase; color: #8a5c2c;">newPostman</p>
+                    <h1 style="margin: 0; font-size: clamp(2rem, 4vw, 3rem); color: #173247;">Bonjour {{ user.email }}</h1>
+                    <p style="margin: 0.75rem 0 0; color: #4c5e6d; max-width: 46rem;">
+                        Retrouve ici tes workspaces et tes projets. Si tu n'en as pas encore, tu peux en creer un immediatement.
+                    </p>
+                </div>
+
+                <a href="{{ path('app_logout') }}" style="display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; padding: 0.9rem 1.1rem; background: #173247; color: #fff; text-decoration: none; font-weight: 700;">
+                    Se deconnecter
+                </a>
+            </header>
+
+            {% for message in app.flashes('dashboard_success') %}
+                <div style="margin-bottom: 1rem; padding: 1rem 1.1rem; border-radius: 1rem; background: #e1f4e8; color: #135132; border: 1px solid #b6dfc1;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            {% for message in app.flashes('dashboard_error') %}
+                <div style="margin-bottom: 1rem; padding: 1rem 1.1rem; border-radius: 1rem; background: #fdecec; color: #8b1e1e; border: 1px solid #f3c1c1;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+                <article style="background: rgba(255,255,255,0.84); border: 1px solid rgba(23,50,71,0.1); border-radius: 1.35rem; padding: 1.25rem;">
+                    <p style="margin: 0 0 0.5rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Workspaces</p>
+                    <strong style="font-size: 2rem; color: #173247;">{{ workspaceCount }}</strong>
+                </article>
+                <article style="background: rgba(255,255,255,0.84); border: 1px solid rgba(23,50,71,0.1); border-radius: 1.35rem; padding: 1.25rem;">
+                    <p style="margin: 0 0 0.5rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Projets</p>
+                    <strong style="font-size: 2rem; color: #173247;">{{ projectCount }}</strong>
+                </article>
+            </section>
+
+            {% if projectCount > 0 %}
+                <section style="display: grid; gap: 1.5rem; margin-bottom: 2rem;">
+                    {% for workspace in workspaces %}
+                        <article style="background: rgba(255,255,255,0.86); border: 1px solid rgba(23,50,71,0.12); border-radius: 1.5rem; padding: 1.4rem;">
+                            <div style="display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem;">
+                                <div>
+                                    <p style="margin: 0 0 0.45rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Workspace</p>
+                                    <h2 style="margin: 0; color: #173247;">{{ workspace.name }}</h2>
+                                </div>
+                                <span style="display: inline-flex; padding: 0.45rem 0.8rem; border-radius: 999px; background: #eef4f7; color: #35566e; font-weight: 700;">
+                                    {{ workspace.projects|length }} projet{{ workspace.projects|length > 1 ? 's' : '' }}
+                                </span>
+                            </div>
+
+                            {% if workspace.projects is not empty %}
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+                                    {% for project in workspace.projects %}
+                                        <a href="{{ path('app_project_show', {id: project.id}) }}" style="display: block; text-decoration: none; color: inherit;">
+                                            <article style="background: #f8fbfc; border: 1px solid #dbe7ee; border-radius: 1.1rem; padding: 1rem; transition: transform 120ms ease, box-shadow 120ms ease;">
+                                                <div style="display: flex; justify-content: space-between; gap: 0.8rem; align-items: start;">
+                                                    <h3 style="margin: 0 0 0.4rem; color: #173247;">{{ project.name }}</h3>
+                                                    <span style="color: #8a5c2c; font-weight: 700;">Ouvrir →</span>
+                                                </div>
+                                                <p style="margin: 0 0 0.8rem; color: #5a6c79; min-height: 2.8rem;">
+                                                    {{ project.description ?: 'Projet sans description pour le moment.' }}
+                                                </p>
+                                                <p style="margin: 0; font-size: 0.92rem; color: #7a8b96;">
+                                                    Cree le {{ project.createdAt|date('d/m/Y') }}
+                                                </p>
+                                            </article>
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <p style="margin: 0; color: #5a6c79;">Ce workspace n'a encore aucun projet.</p>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </section>
+            {% else %}
+                <section style="margin-bottom: 2rem; background: rgba(255,255,255,0.88); border: 1px solid rgba(23,50,71,0.12); border-radius: 1.6rem; padding: 1.7rem;">
+                    <p style="margin: 0 0 0.6rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Premier projet</p>
+                    <h2 style="margin: 0 0 0.8rem; color: #173247;">Tu n'as encore aucun projet</h2>
+                    <p style="margin: 0 0 1.4rem; color: #546573; max-width: 44rem;">
+                        Cree ton premier workspace et ton premier projet pour arriver directement sur une base de travail exploitable.
+                    </p>
+
+                    <form method="post" style="display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                        <input type="hidden" name="_token" value="{{ csrf_token('dashboard_action') }}">
+                        <input type="hidden" name="intent" value="create_workspace_project">
+
+                        <label style="display: grid; gap: 0.45rem;">
+                            <span style="font-weight: 700; color: #173247;">Nom du workspace</span>
+                            <input type="text" name="workspace_name" required placeholder="Ex. Agence Acme" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.9rem 1rem; font: inherit;">
+                        </label>
+
+                        <label style="display: grid; gap: 0.45rem;">
+                            <span style="font-weight: 700; color: #173247;">Nom du projet</span>
+                            <input type="text" name="project_name" required placeholder="Ex. API Client" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.9rem 1rem; font: inherit;">
+                        </label>
+
+                        <div style="display: flex; align-items: end;">
+                            <button type="submit" style="width: 100%; border: 0; border-radius: 999px; background: #173247; color: #fff; padding: 0.95rem 1.15rem; font: inherit; font-weight: 700; cursor: pointer;">
+                                Creer mon premier projet
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            {% endif %}
+
+            {% if workspaces is not empty %}
+                <section style="background: rgba(255,255,255,0.86); border: 1px solid rgba(23,50,71,0.12); border-radius: 1.5rem; padding: 1.5rem;">
+                    <p style="margin: 0 0 0.5rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5c2c;">Creation rapide</p>
+                    <h2 style="margin: 0 0 0.9rem; color: #173247;">Ajouter un projet</h2>
+                    <p style="margin: 0 0 1.2rem; color: #546573;">Selectionne le workspace cible puis cree un nouveau projet.</p>
+
+                    <form method="post" style="display: grid; gap: 1rem; grid-template-columns: minmax(220px, 280px) minmax(220px, 1fr) auto;">
+                        <input type="hidden" name="_token" value="{{ csrf_token('dashboard_action') }}">
+                        <input type="hidden" name="intent" value="create_project">
+
+                        <label style="display: grid; gap: 0.45rem;">
+                            <span style="font-weight: 700; color: #173247;">Workspace</span>
+                            <select name="workspace_id" required style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.9rem 1rem; font: inherit; background: #fff;">
+                                <option value="">Choisir</option>
+                                {% for workspace in workspaces %}
+                                    <option value="{{ workspace.id }}">{{ workspace.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+
+                        <label style="display: grid; gap: 0.45rem;">
+                            <span style="font-weight: 700; color: #173247;">Nom du projet</span>
+                            <input type="text" name="project_name" required placeholder="Ex. Collection mobile" style="border: 1px solid #c8d5df; border-radius: 0.9rem; padding: 0.9rem 1rem; font: inherit;">
+                        </label>
+
+                        <div style="display: flex; align-items: end;">
+                            <button type="submit" style="border: 0; border-radius: 999px; background: #8a5c2c; color: #fff; padding: 0.95rem 1.2rem; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                                Creer
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            {% endif %}
+        </div>
+    </main>
 {% endblock %}
