@@ -1,15 +1,33 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Symfony App{% endblock %}
+{% block title %}Accueil{% endblock %}
 
 {% block body %}
-    <main style="font-family: system-ui, sans-serif; margin: 4rem auto; max-width: 48rem; padding: 0 1.5rem; line-height: 1.6;">
-        <h1 style="margin-bottom: 1rem;">Symfony est en ligne</h1>
-        <p style="margin: 0 0 1rem;">
-            La stack Docker de ce workspace sert maintenant l'application situee dans <code>app/</code>.
-        </p>
-        <p style="margin: 0;">
-            Point d'entree HTTP: <code>http://localhost:8000</code>
-        </p>
+    <main style="min-height: 100vh; padding: 2rem; background: linear-gradient(135deg, #f7efe5 0%, #e3eef7 100%); font-family: system-ui, sans-serif;">
+        <section style="margin: 3rem auto; max-width: 52rem; background: rgba(255, 255, 255, 0.94); border-radius: 1.25rem; box-shadow: 0 24px 60px rgba(27, 51, 74, 0.14); padding: 2rem;">
+            <div style="display: flex; justify-content: space-between; gap: 1rem; align-items: start; margin-bottom: 2rem;">
+                <div>
+                    <p style="margin: 0 0 0.75rem; font-size: 0.8rem; letter-spacing: 0.18em; text-transform: uppercase; color: #7d5a35;">newPostman</p>
+                    <h1 style="margin: 0 0 0.5rem; color: #1b334a;">Bienvenue {{ app.user.userIdentifier }}</h1>
+                    <p style="margin: 0; color: #4b5b6a;">Tu es connecte sur l'application Symfony.</p>
+                </div>
+                <a href="{{ path('app_logout') }}" style="display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: #1b334a; color: #fff; padding: 0.8rem 1rem; text-decoration: none; font-weight: 700;">
+                    Deconnexion
+                </a>
+            </div>
+
+            <div style="display: grid; gap: 1rem;">
+                <article style="border: 1px solid #d9e4ee; border-radius: 1rem; padding: 1.25rem;">
+                    <h2 style="margin: 0 0 0.75rem; color: #1b334a;">Etat de l'application</h2>
+                    <p style="margin: 0 0 0.5rem; color: #4b5b6a;">Le site est protege par authentification. Toute visite non connectee est redirigee vers la page de login.</p>
+                    <p style="margin: 0; color: #4b5b6a;">Point d'entree HTTP : <code>http://localhost:8000</code></p>
+                </article>
+
+                <article style="border: 1px solid #d9e4ee; border-radius: 1rem; padding: 1.25rem;">
+                    <h2 style="margin: 0 0 0.75rem; color: #1b334a;">Comptes de test</h2>
+                    <p style="margin: 0; color: #4b5b6a;">Les credentials de dev sont centralises dans <code>src/DataFixtures/AppFixtures.php</code>.</p>
+                </article>
+            </div>
+        </section>
     </main>
 {% endblock %}
