@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
+
+cd "${PROJECT_ROOT}"
+
+compose_exec=(docker compose exec)
+
+if ! [[ -t 0 && -t 1 ]]; then
+    compose_exec+=(-T)
+fi
+
+compose_exec+=(php symfony)
+
+mode="console"
+
+if [[ $# -eq 0 ]]; then
+    set -- list
+fi
+
+case "${1}" in
+    cli)
+        mode="cli"
+        shift
+        ;;
+    console)
+        shift
+        ;;
+esac
+
+if [[ $# -eq 0 ]]; then
+    if [[ "${mode}" == "cli" ]]; then
+        set -- help
+    else
+        set -- list
+    fi
+fi
+
+if [[ "${mode}" == "cli" ]]; then
+    exec "${compose_exec[@]}" "$@"
+fi
+
+command_name="${1}"
+shift || true
+
+case "${command_name}" in
+    c:c)
+        command_name="cache:clear"
+        ;;
+    c:w)
+        command_name="cache:warmup"
+        ;;
+    d:m:d)
+        command_name="doctrine:migrations:diff"
+        ;;
+    d:m:m)
+        command_name="doctrine:migrations:migrate"
+        ;;
+    d:s:u)
+        command_name="doctrine:schema:update"
+        ;;
+    m:m)
+        command_name="make:migration"
+        ;;
+esac
+
+exec "${compose_exec[@]}" console "${command_name}" "$@"
