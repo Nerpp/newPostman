@@ -15,7 +15,6 @@ use App\Entity\User;
 use App\Entity\Workspace;
 use App\Entity\WorkspaceMember;
 use App\Repository\AuditLogRepository;
-use App\Repository\RequestExecutionRepository;
 use App\Service\ApiRequestExecutionService;
 use App\Service\AuthConfigurationManager;
 use App\Service\DnsResolver;
@@ -33,7 +32,7 @@ class RequestExecutionApiTest extends ApiWebTestCase
         parent::tearDown();
     }
 
-    public function testExecuteApiRequestPersistsHistoryAndAuditLogWithoutExposingSecrets(): void
+    public function testExecuteApiRequestReturnsImmediateResultAndAuditLogWithoutExposingSecrets(): void
     {
         [$owner, $project, $collection] = $this->createProjectContext();
         $capturedRequest = [];
@@ -123,14 +122,10 @@ class RequestExecutionApiTest extends ApiWebTestCase
         $client->request('GET', sprintf('/api/requests/%d/executions', $requestId));
         self::assertSame(200, $client->getResponse()->getStatusCode());
         $historyPayload = $this->responseData($client);
-        self::assertCount(1, $historyPayload);
+        self::assertCount(0, $historyPayload);
 
         $client->request('GET', sprintf('/api/request-executions/%d', $executionPayload['id']));
-        self::assertSame(200, $client->getResponse()->getStatusCode());
-
-        $executions = static::getContainer()->get(RequestExecutionRepository::class)->findByApiRequest($storedRequest);
-        self::assertCount(1, $executions);
-        self::assertSame(200, $executions[0]->getResponseStatusCode());
+        self::assertSame(404, $client->getResponse()->getStatusCode());
 
         $logs = static::getContainer()->get(AuditLogRepository::class)->findAll();
         self::assertCount(1, $logs);
@@ -143,7 +138,7 @@ class RequestExecutionApiTest extends ApiWebTestCase
         self::assertStringContainsString('very-secret-token', strtolower(json_encode($capturedRequest['options']['normalized_headers'], \JSON_THROW_ON_ERROR)));
     }
 
-    public function testExecuteBlocksSsrfTargetsAndPersistsBlockedExecution(): void
+    public function testExecuteBlocksSsrfTargetsWithoutPersistingBlockedExecution(): void
     {
         [$owner, , $collection] = $this->createProjectContext('owner-ssrf@test.local');
         $client = $this->createAuthenticatedClient($owner);
@@ -163,9 +158,7 @@ class RequestExecutionApiTest extends ApiWebTestCase
         self::assertSame(RequestExecution::STATUS_BLOCKED, $payload['status']);
         self::assertStringContainsString('blocked', strtolower((string) $payload['errorMessage']));
 
-        $execution = $this->entityManager->getRepository(RequestExecution::class)->find($payload['id']);
-        self::assertInstanceOf(RequestExecution::class, $execution);
-        self::assertSame(RequestExecution::STATUS_BLOCKED, $execution->getStatus());
+        self::assertNull($payload['id']);
 
         $logs = $this->entityManager->getRepository(AuditLog::class)->findAll();
         self::assertCount(1, $logs);

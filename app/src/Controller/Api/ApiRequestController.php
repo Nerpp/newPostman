@@ -17,7 +17,6 @@ use App\Repository\ApiRequestVersionRepository;
 use App\Repository\CollectionFolderRepository;
 use App\Repository\EnvironmentRepository;
 use App\Repository\ProjectAuthProfileRepository;
-use App\Repository\RequestExecutionRepository;
 use App\Security\Voter\ProjectVoter;
 use App\Service\ApiRequestInputNormalizer;
 use App\Service\ApiRequestExecutionService;
@@ -256,21 +255,17 @@ class ApiRequestController extends ApiController
     }
 
     #[Route('/api/requests/{id}/executions', name: 'api_request_execution_index', methods: ['GET'])]
-    public function executions(ApiRequest $apiRequest, RequestExecutionRepository $executionRepository): JsonResponse
+    public function executions(ApiRequest $apiRequest): JsonResponse
     {
         $this->denyAccessUnlessGranted(ProjectVoter::VIEW, $apiRequest->getCollection()->getProject());
 
-        $items = array_map([$this, 'serializeExecution'], $executionRepository->findByApiRequest($apiRequest));
-
-        return $this->successResponse($items, meta: ['count' => \count($items)]);
+        return $this->successResponse([], meta: ['count' => 0]);
     }
 
     #[Route('/api/request-executions/{id}', name: 'api_request_execution_show', methods: ['GET'])]
-    public function showExecution(RequestExecution $execution): JsonResponse
+    public function showExecution(int $id): JsonResponse
     {
-        $this->denyAccessUnlessGranted(ProjectVoter::VIEW, $execution->getApiRequest()->getCollection()->getProject());
-
-        return $this->successResponse($this->serializeExecution($execution));
+        return $this->notFound('Execution history is disabled.');
     }
 
     #[Route('/api/requests/{id}/execute', name: 'api_request_execute', methods: ['POST'])]
@@ -307,7 +302,6 @@ class ApiRequestController extends ApiController
         }
 
         $execution = $executionService->execute($apiRequest, $user, $environment);
-        $entityManager->persist($execution);
         $entityManager->flush();
 
         $statusCode = match ($execution->getStatus()) {

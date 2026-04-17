@@ -7,7 +7,6 @@ use App\Entity\ProjectAuthProfile;
 use App\Entity\RequestExecution;
 use App\Entity\User;
 use App\Repository\ProjectAuthProfileRepository;
-use App\Repository\RequestExecutionRepository;
 use App\Security\Voter\ProjectVoter;
 use App\Service\ApiRequestExecutionService;
 use App\Service\ApiRequestSecretManager;
@@ -30,7 +29,6 @@ final class ApiRequestPageController extends AbstractController
         ApiRequest $apiRequest,
         Request $request,
         #[CurrentUser] User $user,
-        RequestExecutionRepository $executionRepository,
         ProjectAuthProfileRepository $authProfileRepository,
         WebApiRequestFormMapper $formMapper,
         ApiRequestSecretManager $secretManager,
@@ -62,13 +60,20 @@ final class ApiRequestPageController extends AbstractController
         }
 
         $raw = $secretManager->reveal($apiRequest);
-        $executions = $executionRepository->findByApiRequest($apiRequest);
         $authProfiles = $authProfileRepository->findByProject($apiRequest->getCollection()->getProject());
         $resolvedAuth = null;
         try {
             $resolvedAuth = $authProfileResolver->resolve($apiRequest);
         } catch (\InvalidArgumentException) {
             $resolvedAuth = null;
+        }
+        $latestExecutionPayloads = $request->getSession()->getFlashBag()->get('request_execution_payload');
+        $latestExecution = null;
+        if ([] !== $latestExecutionPayloads) {
+            $decoded = json_decode((string) $latestExecutionPayloads[0], true);
+            if (\is_array($decoded)) {
+                $latestExecution = $decoded;
+            }
         }
         $inlinePreview = ('inline' === ($resolvedAuth['mode'] ?? 'none'))
             ? ($resolvedAuth['preview'] ?? null)
@@ -77,9 +82,8 @@ final class ApiRequestPageController extends AbstractController
         return $this->render('request/show.html.twig', [
             'apiRequest' => $apiRequest,
             'authProfiles' => $authProfiles,
-            'executions' => $executions,
-            'latestExecution' => $executions[0] ?? null,
-            'latestExecutionInsight' => isset($executions[0]) ? $this->buildExecutionInsight($executions[0]) : null,
+            'latestExecution' => $latestExecution,
+            'latestExecutionInsight' => \is_array($latestExecution) ? $this->buildExecutionInsight($latestExecution) : null,
             'form' => [
                 'name' => $apiRequest->getName(),
                 'method' => $apiRequest->getMethod(),
@@ -193,7 +197,6 @@ final class ApiRequestPageController extends AbstractController
             }
 
             $execution = $executionService->execute($apiRequest, $user);
-            $entityManager->persist($execution);
             $entityManager->flush();
 
             $message = match ($execution->getStatus()) {
@@ -201,6 +204,8 @@ final class ApiRequestPageController extends AbstractController
                 RequestExecution::STATUS_BLOCKED => 'Requete bloquee par les protections SSRF.',
                 default => 'La requete a echoue.',
             };
+
+            $this->addFlash('request_execution_payload', json_encode($this->serializeExecution($execution), \JSON_THROW_ON_ERROR));
 
             $this->addFlash(
                 RequestExecution::STATUS_SUCCEEDED === $execution->getStatus() ? 'request_success' : 'request_error',
@@ -232,6 +237,7 @@ final class ApiRequestPageController extends AbstractController
     }
 
     /**
+     * @param RequestExecution|array<string, mixed> $execution
      * @return array{
      *   executionLabel: string,
      *   executionTone: string,
@@ -241,16 +247,19 @@ final class ApiRequestPageController extends AbstractController
      *   businessErrorMessage: ?string
      * }
      */
-    private function buildExecutionInsight(RequestExecution $execution): array
+    private function buildExecutionInsight(RequestExecution|array $execution): array
     {
-        $httpStatus = $execution->getResponseStatusCode();
-        $executionTone = match ($execution->getStatus()) {
+        $status = $execution instanceof RequestExecution ? $execution->getStatus() : (string) ($execution['status'] ?? RequestExecution::STATUS_FAILED);
+        $httpStatus = $execution instanceof RequestExecution ? $execution->getResponseStatusCode() : (($execution['responseStatusCode'] ?? null) !== null ? (int) $execution['responseStatusCode'] : null);
+        $responseBody = $execution instanceof RequestExecution ? $execution->getResponseBody() : (($execution['responseBody'] ?? null) !== null ? (string) $execution['responseBody'] : null);
+
+        $executionTone = match ($status) {
             RequestExecution::STATUS_SUCCEEDED => 'success',
             RequestExecution::STATUS_BLOCKED => 'warning',
             default => 'danger',
         };
 
-        $executionLabel = match ($execution->getStatus()) {
+        $executionLabel = match ($status) {
             RequestExecution::STATUS_SUCCEEDED => 'Execution OK',
             RequestExecution::STATUS_BLOCKED => 'Execution bloquee',
             default => 'Execution en erreur',
@@ -260,7 +269,7 @@ final class ApiRequestPageController extends AbstractController
             ? 'danger'
             : (null !== $httpStatus && $httpStatus >= 300 ? 'warning' : 'success');
 
-        $businessError = $this->extractBusinessError($execution->getResponseBody());
+        $businessError = $this->extractBusinessError($responseBody);
 
         return [
             'executionLabel' => $executionLabel,
@@ -269,6 +278,20 @@ final class ApiRequestPageController extends AbstractController
             'hasBusinessError' => null !== $businessError,
             'businessErrorTitle' => null !== $businessError ? 'Erreur metier renvoyee par l\'API' : null,
             'businessErrorMessage' => $businessError,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function serializeExecution(RequestExecution $execution): array
+    {
+        return [
+            'status' => $execution->getStatus(),
+            'responseStatusCode' => $execution->getResponseStatusCode(),
+            'responseHeaders' => $execution->getResponseHeaders(),
+            'responseBody' => $execution->getResponseBody(),
+            'durationMs' => $execution->getDurationMs(),
+            'errorMessage' => $execution->getErrorMessage(),
+            'executedAt' => (new \DateTimeImmutable())->format(\DATE_ATOM),
         ];
     }
 
