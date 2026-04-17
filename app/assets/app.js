@@ -1,10 +1,23 @@
-import './stimulus_bootstrap.js';
-/*
- * Welcome to your app's main JavaScript file!
- *
- * This file will be included onto the page via the importmap() Twig function,
- * which should already be in your base.html.twig.
- */
+import { createApp } from 'vue';
+import { createVuetify } from 'vuetify';
+import * as components from 'vuetify/components';
+import * as directives from 'vuetify/directives';
+import 'vuetify/styles';
 import './styles/app.css';
+import App from './App.vue';
 
-console.log('This log comes from assets/app.js - welcome to AssetMapper! 🎉');
+const mountElement = document.getElementById('app');
+
+if (mountElement) {
+    const vuetify = createVuetify({
+        components,
+        directives,
+        theme: {
+            defaultTheme: 'light',
+        },
+    });
+
+    createApp(App)
+        .use(vuetify)
+        .mount(mountElement);
+}
