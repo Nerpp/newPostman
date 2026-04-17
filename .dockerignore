@@ -1,0 +1,8 @@
+.git
+.gitignore
+.idea
+.vscode
+node_modules
+vendor
+var
+.DS_Store
