@@ -40,6 +40,17 @@
                     >
                 </label>
 
+                <label style="display: flex; align-items: center; gap: 0.7rem; color: #4b5b6a;">
+                    <input
+                        type="checkbox"
+                        name="_remember_me"
+                        value="on"
+                        checked
+                        style="width: 1rem; height: 1rem;"
+                    >
+                    <span>Rester connecte sur cet appareil</span>
+                </label>
+
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 
                 <button type="submit" style="border: 0; border-radius: 999px; background: #1b334a; color: #fff; padding: 0.95rem 1.25rem; font: inherit; font-weight: 700; cursor: pointer;">

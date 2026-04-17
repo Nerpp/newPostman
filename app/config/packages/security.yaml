@@ -22,6 +22,11 @@ security:
             custom_authenticators:
                 - App\Security\SecurityAuthenticator
             entry_point: App\Security\SecurityAuthenticator
+            remember_me:
+                secret: '%kernel.secret%'
+                lifetime: 604800
+                path: /
+                remember_me_parameter: _remember_me
             logout:
                 path: app_logout
                 target: app_login
